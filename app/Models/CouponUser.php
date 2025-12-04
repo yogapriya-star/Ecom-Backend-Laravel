@@ -2,11 +2,15 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Relations\Pivot;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 
-class CouponUser extends Pivot
+class CouponUser extends Model
 {
+    use HasFactory;
+
     protected $table = 'coupon_user';
+    public $timestamps = true;
 
     protected $fillable = [
         'coupon_id',

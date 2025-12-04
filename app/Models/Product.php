@@ -37,5 +37,34 @@ class Product extends Model
     {
         return $this->belongsToMany(FilterOption::class, 'product_filter_values');
     }
+
+      /**
+     * Get the price of the product including variant additional price
+     *
+     * @param int|null $variantId
+     * @return float
+     */
+    public function getPrice($variantId = null): float
+    {
+        // Base selling price
+        $price = (float) $this->price_sp;
+
+        // Apply product discount (%)
+        if (!empty($this->discount_percent) && $this->discount_percent > 0) {
+            $price -= ($price * ($this->discount_percent / 100));
+        }
+
+        // Add variant additional price if selected
+        if ($variantId) {
+            $variant = $this->variants()->find($variantId);
+            if ($variant) {
+                $price += (float) ($variant->additional_price ?? 0);
+            }
+        }
+
+        return $price;
+    }
+
+
 }
 

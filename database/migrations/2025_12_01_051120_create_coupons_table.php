@@ -24,6 +24,7 @@ return new class extends Migration
             $table->dateTime('starts_at')->nullable();
             $table->dateTime('expires_at')->nullable();
             $table->timestamps();
+            $table->softDeletes();
         });
     }
 

@@ -8,26 +8,28 @@ class UpdateOrderRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true; // adjust if using policies
+        return true;
     }
 
     public function rules(): array
     {
         return [
-            'user_id'          => 'nullable|exists:users,id',
-            'coupon_id'        => 'nullable|exists:coupons,id',
-            'total_amount'     => 'nullable|numeric|min:0',
-            'discount_amount'  => 'nullable|numeric|min:0',
-            'final_amount'     => 'nullable|numeric|min:0',
-            'shipping_charge'  => 'nullable|numeric|min:0',
-            'status'           => 'nullable|in:pending,processing,shipped,in_transit,delivered,cancelled,returned',
-            'payment_status'   => 'nullable|in:pending,paid,failed,refunded',
-            'payment_method'   => 'nullable|in:cod,upi,card,netbanking,wallet',
-            'shipping_address' => 'nullable|array',
-            'billing_address'  => 'nullable|array',
-            'ordered_at'       => 'nullable|date',
-            'delivered_at'     => 'nullable|date',
-            'cancelled_at'     => 'nullable|date',
+            'shipping_address_id'   => 'sometimes|exists:addresses,id',
+            'billing_address_id'    => 'sometimes|exists:addresses,id',
+
+            'status'                => 'sometimes|string|in:pending,processing,shipped,delivered,cancelled',
+            'payment_status'        => 'sometimes|string|in:pending,paid,failed,refunded',
+
+            'coupon_id'             => 'sometimes|nullable|exists:coupons,id',
+
+            'items'                 => 'sometimes|array',
+
+            'items.*.id'                    => 'sometimes|exists:order_items,id',
+            'items.*.product_id'            => 'sometimes|exists:products,id',
+            'items.*.product_variant_id'    => 'sometimes|exists:product_variants,id',
+            'items.*.quantity'              => 'sometimes|integer|min:1',
+            'items.*.discount'              => 'sometimes|numeric|min:0',
         ];
     }
+
 }

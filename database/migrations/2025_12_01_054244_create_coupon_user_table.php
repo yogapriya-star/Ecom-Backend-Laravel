@@ -22,7 +22,6 @@ return new class extends Migration
                 ->constrained('users')
                 ->cascadeOnDelete();
 
-            // Optional: link to order
             $table->foreignId('order_id')
                 ->nullable()
                 ->constrained('orders')
@@ -31,8 +30,8 @@ return new class extends Migration
             $table->integer('times_used')->default(1);
             $table->timestamps();
 
-            // Unique constraint to prevent duplicate rows
-            $table->unique(['coupon_id', 'user_id', 'order_id'], 'coupon_user_unique');
+            // Prevent applying same coupon multiple times on one order
+            $table->unique(['coupon_id', 'order_id'], 'coupon_order_unique');
         });
     }
 

@@ -15,7 +15,7 @@ return new class extends Migration
             $table->id();
 
             // User placing order (nullable for guests)
-            $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
+            $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
 
             // Optional coupon
             $table->foreignId('coupon_id')->nullable()->constrained('coupons')->nullOnDelete();
