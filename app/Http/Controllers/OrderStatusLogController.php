@@ -24,26 +24,6 @@ class OrderStatusLogController extends Controller
     }
 
     /**
-     * Store a new status log
-     */
-    public function store(StoreOrderStatusLogRequest $request, $orderId)
-    {
-        $order = Order::findOrFail($orderId);
-
-        $log = $order->statusLogs()->create([
-            'changed_by' => auth()->id(),
-            'from_status'=> $order->status,
-            'to_status'  => $request->to_status,
-            'note'       => $request->note,
-        ]);
-
-        // Update the order's current status
-        $order->update(['status' => $request->to_status]);
-
-        return new OrderStatusLogResource($log);
-    }
-
-    /**
      * Show a specific log
      */
     public function show($orderId, $logId)

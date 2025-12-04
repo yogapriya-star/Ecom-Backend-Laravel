@@ -11,6 +11,8 @@ use App\Models\Address;
 use App\Models\Product;
 use App\Models\Coupon;
 use App\Models\CouponUser;
+use App\Models\OrderStatusLog;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class OrderController extends Controller
@@ -131,11 +133,14 @@ class OrderController extends Controller
                 }
             }
 
+            // Log initial status
+            $this->logStatusChange($order, null, $order->status, 'Order created', $user->id);
+
             // Clear cart
             if (function_exists('clearUserCart')) clearUserCart($user->id);
 
             DB::commit();
-            return new OrderResource($order->load(['items.product','items.variant','user','coupon']));
+            return new OrderResource($order->load(['items.product','items.variant','user','coupon','statusLogs']));
 
         } catch (\Exception $e) {
             DB::rollBack();
@@ -167,6 +172,8 @@ class OrderController extends Controller
 
         DB::beginTransaction();
         try {
+            $oldStatus = $order->status;
+
             // ─── Update Addresses ─────────────────────────────
             if (!empty($data['shipping_address_id'])) {
                 $shipping = Address::where('id', $data['shipping_address_id'])
@@ -271,11 +278,12 @@ class OrderController extends Controller
             $order->final_amount = max($total - $discount, 0);
             $order->save();
 
-            DB::commit();
-            return new OrderResource(
-                $order->load(['items.product', 'items.variant', 'coupon', 'user'])
-            );
+             // Log status change
+            $this->logStatusChange($order, $oldStatus, $order->status, $order->notes, auth()->id());
 
+            DB::commit();
+            return new OrderResource($order->load(['items.product','items.variant','coupon','user','statusLogs']));
+            
         } catch (\Exception $e) {
             DB::rollBack();
             return response()->json([
@@ -322,4 +330,18 @@ class OrderController extends Controller
             return response()->json(['status'=>false,'message'=>'Order delete failed','error'=>$e->getMessage()],500);
         }
     }
+
+    private function logStatusChange($order, $from, $to, $note = null, $changedBy = null)
+    {
+        if ($from === $to) return; // skip if status did not change
+
+        \App\Models\OrderStatusLog::create([
+            'order_id' => $order->id,
+            'changed_by' => $changedBy, // admin/user id or null (system)
+            'from_status' => $from,
+            'to_status' => $to,
+            'note' => $note,
+        ]);
+    }
+
 }

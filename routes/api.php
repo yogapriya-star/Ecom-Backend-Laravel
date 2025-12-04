@@ -100,7 +100,6 @@ Route::middleware(['jwt.auth'])->group(function () {
             // STATUS LOGS
             Route::prefix('{orderId}/logs')->group(function () {
                 Route::get('/', [OrderStatusLogController::class, 'index']);
-                Route::post('/', [OrderStatusLogController::class, 'store']);
                 Route::get('{logId}', [OrderStatusLogController::class, 'show']);
                 Route::delete('{logId}', [OrderStatusLogController::class, 'destroy']);
             });
