@@ -116,19 +116,12 @@ Route::middleware(['jwt.auth'])->group(function () {
 
         /*
         |------------------------------------------------------------------
-        | COUPONS
+        | CHECKOUT - COUPONS
         |------------------------------------------------------------------
         */
-        Route::prefix('coupons')->group(function () {
-            Route::get('/', [CouponController::class, 'index']);
-            Route::post('/', [CouponController::class, 'store']);
-            Route::get('{id}', [CouponController::class, 'show']);
-            Route::put('{id}', [CouponController::class, 'update']);
-            Route::delete('{id}', [CouponController::class, 'destroy']);
-
-            // Apply / Remove during checkout
+        Route::prefix('checkout')->group(function () {
             Route::post('apply', [CouponController::class, 'apply']);
-            Route::post('remove', [CouponController::class, 'remove']);
+            Route::delete('remove', [CouponController::class, 'removeCoupon']);
         });
 
 
@@ -239,6 +232,19 @@ Route::middleware(['jwt.auth', 'role:super_admin|manager|employee'])->group(func
             Route::post('{filter}/options', [FilterOptionController::class,'store']);
             Route::put('options/{option}', [FilterOptionController::class,'update']);
             Route::delete('options/{option}', [FilterOptionController::class,'destroy']);
+        });
+
+         /*
+        |------------------------------------------------------------------
+        | COUPON CRUD (Admin)
+        |------------------------------------------------------------------
+        */
+        Route::prefix('coupons')->group(function () {
+            Route::get('/', [CouponController::class, 'index']);
+            Route::post('/', [CouponController::class, 'store']);
+            Route::get('{id}', [CouponController::class, 'show']);
+            Route::put('{id}', [CouponController::class, 'update']);
+            Route::delete('{id}', [CouponController::class, 'destroy']);
         });
 
         /*

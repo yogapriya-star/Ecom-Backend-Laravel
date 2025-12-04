@@ -18,7 +18,7 @@ class StoreAddressRequest extends FormRequest
             'last_name'     => 'required|string|max:100',
             'email'         => 'required|email',
             'phone'         => 'required|string|max:20',
-            'address_line1' => 'required|string|max:255|unique:addresses,address_line1',
+            'address_line1' => 'required|string|max:255',
             'address_line2' => 'required|string|max:255',
             'city'          => 'required|string|max:100',
             'state'         => 'required|string|max:100',

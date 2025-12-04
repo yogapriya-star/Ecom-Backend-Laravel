@@ -66,4 +66,12 @@ class User extends Authenticatable implements JWTSubject
     {
         $this->notify(new ResetPasswordMail($token));
     }
+
+    public function coupons()
+    {
+        return $this->belongsToMany(Coupon::class, 'coupon_user')
+            ->withPivot('order_id', 'times_used')
+            ->withTimestamps();
+    }
+
 }
