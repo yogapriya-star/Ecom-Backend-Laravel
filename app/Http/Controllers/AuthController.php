@@ -116,40 +116,30 @@ class AuthController extends Controller
     */
     public function verifyEmail(Request $request, $id)
     {
+        // Validate signature
         if (! $request->hasValidSignature()) {
-            return response()->json([
-                'status' => false,
-                'message' => 'Invalid or Expired Verification Link'
-            ], 400);
+            return redirect('http://frontend.local/login.html?verified=invalid');
         }
 
-         // Find user by ID
+        // Find user
         $user = User::find($id);
 
         if (! $user) {
-            return response()->json([
-                'status' => false,
-                'message' => 'User not found.'
-            ], 404);
+            return redirect('http://frontend.local/login.html?verified=user_not_found');
         }
 
-        // Check if already verified
+        // Already verified
         if ($user->email_verified_at) {
-            return response()->json([
-                'status' => true,
-                'message' => 'Email already verified.'
-            ]);
+            return redirect('http://frontend.local/login.html?verified=already');
         }
 
-        // Mark email as verified
+        // Mark as verified
         $user->email_verified_at = now();
         $user->save();
 
-        return response()->json([
-            'status' => true,
-            'message' => 'Email verified successfully!'
-        ]);
+        return redirect('http://frontend.local/login.html?verified=1');
     }
+
 
     /**
      * Resend verification email

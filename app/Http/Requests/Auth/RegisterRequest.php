@@ -16,14 +16,20 @@ class RegisterRequest extends FormRequest
         return [
             'full_name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email',
-            'phone' => 'required|string|unique:users,phone',
-            'password' => 'required|min:6|confirmed', // confirms password_confirmation
+            'phone' => [
+                'required',
+                'regex:/^[6-9]\d{9}$/',
+                'unique:users,phone'
+            ],
+            'password' => 'required|min:8|confirmed', // confirms password_confirmation
         ];
     }
 
     public function messages(): array
     {
         return [
+            'password.confirmed' => 'Password and Confirm Password must match',
+            'phone.regex' => 'Phone number must be a valid 10-digit Indian mobile number.',
             'password.confirmed' => 'Password and Confirm Password must match'
         ];
     }

@@ -14,16 +14,15 @@ class ResetPasswordRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'token' => 'required|string',
-            'email' => 'required|email|exists:users,email',
-            'password' => 'required|string|min:6|confirmed',
+            'data' => 'required|string',              // Encrypted payload
+            'password' => 'required|string|min:8|confirmed',
         ];
     }
 
     public function messages(): array
     {
         return [
-            'email.exists' => 'Email not found in system',
+            'data.required' => 'Invalid or missing reset link.',
             'password.confirmed' => 'Password confirmation does not match',
         ];
     }

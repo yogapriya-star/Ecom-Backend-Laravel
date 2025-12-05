@@ -73,5 +73,4 @@ class User extends Authenticatable implements JWTSubject
             ->withPivot('order_id', 'times_used')
             ->withTimestamps();
     }
-
 }

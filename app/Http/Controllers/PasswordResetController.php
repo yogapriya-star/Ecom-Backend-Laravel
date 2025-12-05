@@ -9,6 +9,8 @@ use App\Http\Resources\AuthResetPasswordResource;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Crypt;
+
 
 class PasswordResetController extends Controller
 {
@@ -31,17 +33,38 @@ class PasswordResetController extends Controller
     */
     public function resetPassword(ResetPasswordRequest $request)
     {
-        $status = Password::reset(
-            $request->only('email', 'password', 'password_confirmation', 'token'),
-            function ($user) use ($request) {
-                $user->password = Hash::make($request->password);
-                $user->setRememberToken(Str::random(60));
-                $user->save();
-            }
-        );
+        try {
+            // Decrypt the encrypted data
+            $payload = json_decode(Crypt::decryptString($request->data), true);
 
-        return new AuthResetPasswordResource((object)[
-            'status' => $status
-        ]);
+            $email = $payload['email'];
+            $token = $payload['token'];
+
+            // Reset the password
+            $status = Password::reset(
+                [
+                    'email' => $email,
+                    'password' => $request->password,
+                    'password_confirmation' => $request->password_confirmation ?? $request->password,
+                    'token' => $token
+                ],
+                function ($user) use ($request) {
+                    $user->password = Hash::make($request->password);
+                    $user->setRememberToken(Str::random(60));
+                    $user->save();
+                }
+            );
+
+            return new AuthResetPasswordResource((object)[
+                'status' => $status
+            ]);
+
+        } catch (\Exception $e) {
+            // Decryption failed or invalid token
+            return new AuthResetPasswordResource((object)[
+                'status' => Password::INVALID_TOKEN
+            ]);
+        }
     }
+
 }

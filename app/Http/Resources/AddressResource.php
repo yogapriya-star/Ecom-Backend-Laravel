@@ -2,8 +2,6 @@
 
 namespace App\Http\Resources;
 
-namespace App\Http\Resources;
-
 use Illuminate\Http\Resources\Json\JsonResource;
 
 class AddressResource extends JsonResource
