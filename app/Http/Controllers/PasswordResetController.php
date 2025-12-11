@@ -10,7 +10,14 @@ use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Crypt;
-
+use App\Http\Requests\Auth\AdminResetPasswordRequest;
+use App\Http\Requests\Auth\AdminForgotPasswordRequest;
+use App\Models\Admin;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Mail;
+use App\Mail\AdminForgotPasswordMail; 
 
 class PasswordResetController extends Controller
 {
@@ -67,4 +74,79 @@ class PasswordResetController extends Controller
         }
     }
 
+    /**
+     * Forgot password
+    */
+    public function AdminforgotPassword(AdminForgotPasswordRequest $request)
+    {
+
+        $admin = Admin::where('email', $request->email)->first();
+
+        if (!$admin) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Email not registered'
+            ], 404);
+        }
+
+        // Generate token
+        $token = Str::random(60);
+
+        // Store token
+        DB::table('password_reset_tokens')->updateOrInsert(
+            ['email' => $admin->email],
+            [
+                'email' => $admin->email,
+                'token' => $token,
+                'created_at' => Carbon::now()
+            ]
+        );
+
+        // Send email
+        $resetUrl = config('app.frontend_url_admin') . "/reset-password.html?token=" . $token;
+
+      Mail::to($admin->email)->send(new AdminForgotPasswordMail($resetUrl));
+
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Password reset link sent to your email.'
+        ]);
+    }
+
+    /**
+     * Admin Reset Password
+     */
+    public function AdminresetPassword(AdminResetPasswordRequest $request)
+    {
+        $reset = DB::table('password_reset_tokens')->where('token', $request->token)->first();
+
+        if (!$reset) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Invalid or expired token'
+            ], 400);
+        }
+
+        $admin = Admin::where('email', $reset->email)->first();
+
+        if (!$admin) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Admin not found'
+            ], 404);
+        }
+
+        // Update admin password
+        $admin->password = $request->password;
+        $admin->save();
+
+        // Delete token
+        DB::table('password_reset_tokens')->where('email', $reset->email)->delete();
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Password successfully reset. Please log in again.'
+        ]);
+    }
 }

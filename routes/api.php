@@ -34,9 +34,17 @@ use App\Http\Controllers\CheckoutController;
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
 
+//Admin Login
+Route::post('/admin/login', [AuthController::class, 'adminLogin']);
+
+
 // Forgot/Reset Password
 Route::post('/password/forgot', [PasswordResetController::class, 'forgotPassword']);
 Route::post('/password/reset', [PasswordResetController::class, 'resetPassword']);
+
+//Forgot/Reset Password
+Route::post('/admin/password/forgot', [PasswordResetController::class, 'AdminforgotPassword']);
+Route::post('/admin/password/reset', [PasswordResetController::class, 'AdminresetPassword']);
 
 // Email verification
 Route::get('/email/verify/{id}', [AuthController::class, 'verifyEmail'])->name('verify.email');
@@ -69,9 +77,9 @@ Route::prefix('v1')->group(function () {
         // Clear wishlist
         Route::delete('clear/{key}', [WishlistController::class, 'clear']);
     });
-
+        
 });
-
+Route::get('categories/tree', [CategoryController::class, 'categoryTree']);
 
 /*
 |--------------------------------------------------------------------------
@@ -105,13 +113,13 @@ Route::middleware(['jwt.auth'])->group(function () {
             });
         });
 
-        Route::prefix('order-items')->group(function () {
-            Route::get('/', [OrderItemController::class, 'index']);
-            Route::post('/', [OrderItemController::class, 'store']);
-            Route::get('{id}', [OrderItemController::class, 'show']);
-            Route::put('{id}', [OrderItemController::class, 'update']);
-            Route::delete('{id}', [OrderItemController::class, 'destroy']);
-        });
+        // Route::prefix('order-items')->group(function () {
+        //     Route::get('/', [OrderItemController::class, 'index']);
+        //     Route::post('/', [OrderItemController::class, 'store']);
+        //     Route::get('{id}', [OrderItemController::class, 'show']);
+        //     Route::put('{id}', [OrderItemController::class, 'update']);
+        //     Route::delete('{id}', [OrderItemController::class, 'destroy']);
+        // });
 
         /*
         |------------------------------------------------------------------
@@ -147,6 +155,7 @@ Route::middleware(['jwt.auth'])->group(function () {
 */
 Route::middleware(['jwt.auth', 'role:customer'])->group(function () {
     Route::prefix('v1')->group(function () {
+        Route::get('/categories', [CategoryController::class, 'index']);
 
         // Addresses
         Route::get('/addresses', [AddressController::class, 'index']);
@@ -168,7 +177,7 @@ Route::middleware(['jwt.auth', 'role:customer'])->group(function () {
 | ADMIN / MANAGER / EMPLOYEE ROUTES
 |--------------------------------------------------------------------------
 */
-Route::middleware(['jwt.auth', 'role:super_admin|manager|employee'])->group(function () {
+Route::middleware(['jwt.auth', 'role:superadmin|manager|employee'])->group(function () {
     Route::prefix('v1')->group(function () {
 
         /*
@@ -177,14 +186,18 @@ Route::middleware(['jwt.auth', 'role:super_admin|manager|employee'])->group(func
         |------------------------------------------------------------------
         */
         Route::prefix('categories')->group(function () {
-            Route::get('/', [CategoryController::class, 'index']);
-            Route::get('/tree', [CategoryController::class, 'categoryTree']);
+            
+            
             Route::get('/parents', [CategoryController::class, 'parentCategories']);
+            Route::get('/parentsWithChild', [CategoryController::class, 'parentWithChildCategories']);
             Route::get('/second-level', [CategoryController::class, 'secondLevelCategories']);
+            Route::get('/{category}/subcategories', [CategoryController::class, 'getSubCategories']);
             Route::post('/', [CategoryController::class, 'store']);
             Route::get('/{category}', [CategoryController::class, 'show']);
             Route::put('/{category}', [CategoryController::class, 'update']);
             Route::delete('/{category}', [CategoryController::class, 'destroy']);
+            Route::patch('/{id}/active', [CategoryController::class, 'updateActive']);
+
         });
 
         /*
@@ -198,6 +211,8 @@ Route::middleware(['jwt.auth', 'role:super_admin|manager|employee'])->group(func
             Route::post('/', [ProductController::class, 'store']);
             Route::put('{product}', [ProductController::class, 'update']);
             Route::delete('{product}', [ProductController::class, 'destroy']);
+            Route::post('/status/{id}', [ProductController::class, 'updateStatus']);
+
 
             // PRODUCT IMAGES
             Route::get('{product}/images', [ProductImageController::class, 'index']);

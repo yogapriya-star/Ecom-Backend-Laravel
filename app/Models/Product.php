@@ -11,7 +11,8 @@ class Product extends Model
 
     protected $fillable = [
         'category_id', 'name', 'slug', 'sku',
-        'price_mrp', 'price_sp', 'discount_percent',
+        'price_mrp', 'price_sp', 'discount_type',
+        'tax_percentage','stock','stock_alert',
         'description', 'short_description',
         'meta_title', 'meta_description',
         'is_featured', 'status'
@@ -64,6 +65,24 @@ class Product extends Model
 
         return $price;
     }
+
+    protected static function boot()
+    {
+        parent::boot();
+
+        static::deleting(function ($product) {
+            // Delete images from storage
+            foreach ($product->images as $image) {
+                if ($image->path && \Storage::exists('public/' . $image->path)) {
+                    \Storage::delete('public/' . $image->path);
+                }
+            }
+
+            // Delete image records from database
+            $product->images()->delete();
+        });
+    }
+
 
 
 }

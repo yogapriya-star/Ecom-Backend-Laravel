@@ -185,30 +185,26 @@ class ProductImageController extends Controller
             return response()->json(['status'=>false,'message'=>'Image not found'],404);
         }
 
-        $variantId = $image->product_variant_id;
-        $wasPrimary = $image->is_primary;
-
-        // Delete file
-        if ($image->path && Storage::disk('public')->exists($image->path)) {
-            Storage::disk('public')->delete($image->path);
-        }
-
-        $image->delete();
-
-        // If deleted image was primary — assign next image
-        if ($wasPrimary) {
-            $next = ProductImage::where('product_variant_id', $variantId)
-                ->orderBy('position')
-                ->first();
-
-            if ($next) {
-                $next->update(['is_primary' => true]);
+         try {
+            // Delete file from storage if exists
+            if ($image->url && Storage::exists($image->url)) {
+                Storage::delete($image->url);
             }
-        }
 
-        return response()->json([
-            'status' => true,
-            'message' => 'Image deleted successfully'
-        ]);
+            // Delete record from database
+            $image->delete();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Image deleted successfully'
+            ]);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to delete image',
+                'error' => $e->getMessage()
+            ], 500);
+        }
     }
 }

@@ -123,5 +123,8 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
-    'frontend_url' => env('FRONTEND_URL', 'http://frontend.local'),
+    'frontend_url' => env('FRONTEND_URL', 'http://frontend.test'),
+    
+    'frontend_url_admin' => env('FRONTEND_URL_ADMIN', 'http://frontend.admin.test'),
+    
 ];

@@ -10,6 +10,7 @@ use Tymon\JWTAuth\Exceptions\JWTException;
 use App\Models\User;
 use App\Mail\VerifyEmail;
 use Carbon\Carbon;
+use App\Models\Admin;
 
 use Tymon\JWTAuth\Facades\JWTAuth;
 use Illuminate\Support\Facades\URL;
@@ -118,26 +119,26 @@ class AuthController extends Controller
     {
         // Validate signature
         if (! $request->hasValidSignature()) {
-            return redirect('http://frontend.local/login.html?verified=invalid');
+            return redirect('http://frontend.test/login.html?verified=invalid');
         }
 
         // Find user
         $user = User::find($id);
 
         if (! $user) {
-            return redirect('http://frontend.local/login.html?verified=user_not_found');
+            return redirect('http://frontend.test/login.html?verified=user_not_found');
         }
 
         // Already verified
         if ($user->email_verified_at) {
-            return redirect('http://frontend.local/login.html?verified=already');
+            return redirect('http://frontend.test/login.html?verified=already');
         }
 
         // Mark as verified
         $user->email_verified_at = now();
         $user->save();
 
-        return redirect('http://frontend.local/login.html?verified=1');
+        return redirect('http://frontend.test/login.html?verified=1');
     }
 
 
@@ -204,4 +205,48 @@ class AuthController extends Controller
             ], 500);
         }
     }
+
+     public function adminLogin(Request $request)
+    {
+        $request->validate([
+            'email' => 'required|email',
+            'password' => 'required'
+        ]);
+
+        $admin = Admin::where('email', $request->email)->first();
+
+        if (!$admin || $admin->password !== $request->password) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Invalid admin credentials.'
+            ], 401);
+        }
+
+        try {
+            $token = JWTAuth::fromUser($admin);
+
+            return response()->json([
+                'status' => true,
+                'message' => 'Admin login successful.',
+                'admin' => [
+                    'id' => $admin->id,
+                    'name' => $admin->name,
+                    'email' => $admin->email,
+                    'role' => $admin->role
+                ],
+                'token' => $token,
+            ]);
+
+        } catch (JWTException $e) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Token creation failed.',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
+
+
 }
+
+   

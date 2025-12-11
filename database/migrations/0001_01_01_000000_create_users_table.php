@@ -50,5 +50,8 @@ return new class extends Migration
         Schema::dropIfExists('users');
         Schema::dropIfExists('password_reset_tokens');
         Schema::dropIfExists('sessions');
+        DB::statement('SET FOREIGN_KEY_CHECKS=0;');
+      Schema::dropIfExists('products');
+        DB::statement('SET FOREIGN_KEY_CHECKS=1;');
     }
 };

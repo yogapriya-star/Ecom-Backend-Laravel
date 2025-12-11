@@ -116,18 +116,31 @@ class CategoryController extends Controller
         ]);
     }
 
-    /**
-     * Delete categories
-    */
     public function destroy($id)
     {
-        $category = Category::find($id);
+        $category = Category::with(['products', 'children'])->find($id);
 
         if (!$category) {
             return response()->json([
                 'status' => false,
                 'message' => 'Category not found',
             ], 404);
+        }
+
+        // Check if category has products linked
+        if ($category->products && $category->products->count() > 0) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Cannot delete. Products are linked to this category.',
+            ], 409);
+        }
+
+        // Check if category has subcategories
+        if ($category->children && $category->children->count() > 0) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Cannot delete. Subcategories exist under this category.',
+            ], 409);
         }
 
         $category->delete();
@@ -137,6 +150,7 @@ class CategoryController extends Controller
             'message' => 'Category deleted successfully',
         ]);
     }
+
 
     /**
      * Get all top-level categories
@@ -162,10 +176,9 @@ class CategoryController extends Controller
     public function parentCategories()
     {
         // Fetch only active top-level categories
-        $categories = Category::where('is_active', 1)
-            ->whereNull('parent_id') // only top-level categories
-            ->orderBy('position')
-            ->get(['id', 'name']);
+       $categories = Category::whereNull('parent_id')
+                ->orderBy('position')
+                ->get(['id', 'name', 'is_active']);
 
         return response()->json([
             'status' => true,
@@ -191,6 +204,70 @@ class CategoryController extends Controller
             'status' => true,
             'message' => 'Second-level categories fetched successfully',
             'data' => $categories
+        ]);
+    }
+
+    /**
+     * Update category active status
+     */
+    public function updateActive($id)
+    {
+        $category = Category::find($id);
+        if (!$category) {
+            return response()->json(['status' => false, 'message' => 'Category not found'], 404);
+        }
+
+        $category->is_active = request('is_active');
+        $category->save();
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Category status updated successfully',
+            'data' => $category
+        ]);
+    }
+
+    /**
+     * Get Subcategory  
+     */
+    public function getSubCategories($categoryId)
+    {
+        // Check if parent category exists
+        $category = Category::find($categoryId);
+
+        if (!$category) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Category not found'
+            ], 404);
+        }
+
+        // Fetch subcategories (assuming parent-child relation)
+        $subcategories = Category::where('parent_id', $categoryId)->get(['id', 'name']);
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Subcategory list loaded successfully',
+            'data' => $subcategories
+        ], 200);
+    }
+
+    /**
+    *Fetch Parent With Child 
+    */
+    public function parentWithChildCategories()
+    {
+       // Fetch only active parent categories **that have children**
+        $categories = Category::whereNull('parent_id')
+            ->whereHas('children')  // ensures parent has at least one child
+            ->orderBy('position')
+            ->with(['children:id,name,parent_id']) // optional: return children as well
+            ->get(['id', 'name', 'is_active']);
+
+        return response()->json([
+            'status'  => true,
+            'message' => 'Parent categories having subcategories fetched successfully',
+            'data'    => $categories
         ]);
     }
 
